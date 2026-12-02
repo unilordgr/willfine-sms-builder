@@ -774,6 +774,15 @@ function fieldRow(f, c, m, touch, label) {
         el('button', { class: isOff ? '' : 'on', onclick: () => { s[k] = false; touch(); renderMain(); } }, 'ON'),
         el('button', { class: isOff ? 'on' : '', onclick: () => { s[k] = true; touch(); renderMain(); } }, 'OFF')));
     if (partner) ctl.append(valueControl(partner, c, m, touch, isOff));
+    if (k === 'cbCameraID') ctl.append(el('button', { style: 'padding:5px 10px;flex:none', title: 'Copy the Camera ID', onclick: async e => {
+      const b = e.currentTarget, id = String(s.tbCameraID || '');
+      if (!id) return;
+      // Copy synchronously inside the click (works without clipboard permission, also inside the frame).
+      const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = id; document.body.append(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      if (!ok) { try { await navigator.clipboard.writeText(id); } catch (_) { b.textContent = 'Copy failed'; return; } }
+      b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+    } }, 'Copy'));
     row.append(ctl);
     if (k === 'cbPassword' && !isOff && String(s.tbPassword || '').length !== 6) row.append(el('div', { class: 'hint', style: 'color:var(--warn)' }, 'Needs exactly 6 digits, otherwise it is cleared.'));
     if (k === 'cbPassword') {
