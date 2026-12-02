@@ -337,9 +337,9 @@ function luhnOk(n) {
 }
 // Find a valid 15-digit IMEI in OCR text (fixes the usual letter/digit mix-ups).
 function imeiFromText(texts) {
-  const fix = { O: '0', o: '0', D: '0', Q: '0', U: '0', I: '1', l: '1', i: '1', '|': '1', '!': '1', L: '1', Z: '2', z: '2', S: '5', s: '5', G: '6', b: '6', T: '7', B: '8', g: '9', q: '9' };
+  const fix = { O: '0', o: '0', D: '0', Q: '0', U: '0', I: '1', l: '1', i: '1', '|': '1', '!': '1', L: '1', Z: '2', z: '2', J: '3', S: '5', s: '5', G: '6', b: '6', T: '7', B: '8', g: '9', q: '9' };
   for (const raw of texts || []) {
-    const runs = String(raw).replace(/[OoDQUIli|!LZzSsGbTBgq]/g, c => fix[c]).replace(/[\s.\-]/g, '').match(/\d{15,}/g) || [];
+    const runs = String(raw).replace(/[OoDQUIli|!LZzJSsGbTBgq]/g, c => fix[c]).replace(/[\s.\-]/g, '').match(/\d{15,}/g) || [];
     for (const r of runs) for (let k = 0; k + 15 <= r.length; k++) { const w = r.slice(k, k + 15); if (luhnOk(w)) return w; }
   }
   return null;
@@ -1010,7 +1010,7 @@ async function startStream(deviceId) {
 }
 // OCR the printed digits under the barcode (macOS only). A reading is accepted when
 // it passes the IMEI check digit twice in a row.
-let ocrBusy = false, ocrLast = null, ocrOn = null, ocrLoop = 0;
+let ocrBusy = false, ocrLast = null, ocrOn = null, ocrLoop = 0, ocrCount = 0;
 async function ocrTick(loop) {
   if (!curStream || loop !== ocrLoop) return;
   if (ocrOn === null) ocrOn = !!(API && API.ocrAvailable && await API.ocrAvailable().catch(() => false));
@@ -1019,8 +1019,11 @@ async function ocrTick(loop) {
     ocrBusy = true;
     try {
       const cv = document.createElement('canvas');
-      const sx = v.videoWidth * 0.04, sw = v.videoWidth * 0.92, sy = v.videoHeight * 0.2, sh = v.videoHeight * 0.6;
-      const k = Math.min(1, 1400 / sw);
+      // Just the aiming box (plus a margin), at full resolution: the helper enlarges it further.
+      // Alternate a wider and a tighter band: blurry frames often read in one but not the other.
+      const [y0, hh] = (ocrCount++ % 2) ? [0.38, 0.26] : [0.3, 0.4];
+      const sx = v.videoWidth * 0.04, sw = v.videoWidth * 0.92, sy = v.videoHeight * y0, sh = v.videoHeight * hh;
+      const k = Math.min(1, 2000 / sw);
       cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
       cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
       const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
