@@ -7,6 +7,9 @@
 //   Date Type / Hour System (last two "Other" entries): unchanged for every value written — the
 //               firmware only reads the first 17 "Other" entries (same as the 4.0P firmware).
 //   Password:   the switch is applied, the 6 digits are not (tested as text and as numbers).
+// Confirmed by decompiling firmware 4TR1SYrG305 (see pc/PARAMETER_CFG_FORMAT.md): the parser stores the digits
+// in a different field from the menu password; Hour System is read from a slot the parser never fills, so it
+// takes the Camera section's last value (PIR Switch).
 // Options are listed in the camera's own menu order; `map` gives the value written for each.
 (function (root) {
   const MODELS = root.WF_MODELS || require('./models.js');
@@ -47,9 +50,12 @@
         { title: 'Send Options', items: [['cbPicSize', 'Send Photo Size'], ['PCBit', 'Send Which Shots']] },
         { items: [['nudMMSMax', 'Max Num/Day'], ['cbSMSCtrl', 'SMS Ctrl'], ['cbDailyReport', 'Daily Report'], ['cbGPS', 'GPS']] }] },
       { title: 'Other', groups: [{ items: [
-        ['cbLanguage', 'Language'], ['cbDateTime', 'Date Time (set from Mac)'], ['cbTZSwitch', 'Time Zone'],
-        ['cbDateType', 'Date Type', ONCAM], ['cbHourSystem', 'Hour System', ONCAM], ['cbStamp', 'Stamp'], ['cbBattery', 'Battery Type'],
-        ['cbSDCycle', 'SD Cycle'], ['cbPassword', 'Password', 'The camera turns the password on/off from the card but ignores the digits — enter the digits on the camera.']] }] },
+        ['cbLanguage', 'Language'], ['cbDateTime', 'Set clock from Mac'],
+        ['cbTZSwitch', 'Date Time', 'ON = camera shows Date Time "Manual" with this time zone · OFF = "Auto".'],
+        ['cbDateType', 'Date Type', ONCAM],
+        ['cbHourSystem', 'Hour System', 'Firmware bug: from the card this always follows PIR Switch (PIR ON → 24h, OFF → 12h). Set it by SMS ($01 value 24) or on the camera.'],
+        ['cbStamp', 'Stamp'], ['cbBattery', 'Battery Type'], ['cbSDCycle', 'SD Cycle'],
+        ['cbPassword', 'Password', 'Firmware bug: the card (and SMS) turn the password on/off, but the digits go to a field the camera menu never uses. Enter the digits on the camera.']] }] },
     ];
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = MODELS;
